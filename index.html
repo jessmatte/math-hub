@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Progress Hub</title>
+  <script src="./progress-tracker.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: #f4f6f9; color: #1f2937; }
+    .container { max-width: 820px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.6rem; }
+    .student-bar {
+      display: flex; align-items: center; gap: 10px;
+      background: #fff; padding: 8px 14px; border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-size: 0.9rem;
+    }
+    button.switch-btn {
+      background: #e5e7eb; border: none; border-radius: 6px;
+      padding: 6px 10px; cursor: pointer; font-weight: 500;
+    }
+    button.switch-btn:hover { background: #d1d5db; }
+    .grid { display: grid; gap: 14px; }
+    .card {
+      background: #fff; border-radius: 10px; padding: 18px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 14px;
+    }
+    .info { flex: 1; min-width: 220px; }
+    .title-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .app-name { font-size: 1.1rem; font-weight: 600; }
+    .badge {
+      font-size: 0.75rem; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+    }
+    .not-started { background: #f3f4f6; color: #4b5563; }
+    .in-progress { background: #fef3c7; color: #92400e; }
+    .completed { background: #d1fae5; color: #065f46; }
+    .bar-bg {
+      width: 100%; height: 10px; background: #e5e7eb; border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill { height: 100%; background: #2563eb; transition: width 0.3s ease; }
+    .bar-fill.done { background: #10b981; }
+    .meta { font-size: 0.85rem; color: #6b7280; margin-top: 6px; }
+    .action-btn {
+      text-decoration: none; background: #2563eb; color: #fff;
+      padding: 10px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+    }
+    .action-btn:hover { background: #1d4ed8; }
+    .action-btn.review { background: #10b981; }
+    .action-btn.review:hover { background: #059669; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Math Progress Hub</h1>
+      <div class="student-bar">
+        <span id="studentEmail">Not signed in</span>
+        <button class="switch-btn" id="switchBtn">Switch Student</button>
+      </div>
+    </header>
+
+    <div class="grid" id="appGrid"></div>
+  </div>
+
+  <script>
+    // Add, edit, or remove your math apps here:
+    const APPS = [
+      {
+        id: 'app-1',
+        name: 'Linear Equations Explorer',
+        totalPhases: 5,
+        url: 'https://YOUR-USERNAME.github.io/linear-equations/'
+      },
+      {
+        id: 'app-2',
+        name: 'Quadratic Practice',
+        totalPhases: 4,
+        url: 'https://YOUR-USERNAME.github.io/quadratic-practice/'
+      }
+    ];
+
+    const emailSpan = document.getElementById('studentEmail');
+    const grid = document.getElementById('appGrid');
+
+    function renderApps(progressMap) {
+      grid.innerHTML = '';
+      APPS.forEach(app => {
+        const entry = progressMap[app.id] || { phase: 0, attempts: 0 };
+        const phase = Math.min(entry.phase || 0, app.totalPhases);
+        const pct = Math.round((phase / app.totalPhases) * 100);
+
+        let statusClass = 'not-started';
+        let statusText = 'Not Started';
+        let btnText = 'Start';
+        let btnClass = 'action-btn';
+
+        if (phase >= app.totalPhases) {
+          statusClass = 'completed';
+          statusText = 'Completed';
+          btnText = 'Review';
+          btnClass = 'action-btn review';
+        } else if (phase > 0) {
+          statusClass = 'in-progress';
+          statusText = 'In Progress';
+          btnText = 'Resume';
+        }
+
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="info">
+            <div class="title-row">
+              <span class="app-name">${app.name}</span>
+              <span class="badge ${statusClass}">${statusText}</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill ${phase >= app.totalPhases ? 'done' : ''}" style="width: ${pct}%"></div>
+            </div>
+            <div class="meta">Phase ${phase} of ${app.totalPhases} (${pct}%)</div>
+          </div>
+          <a class="${btnClass}" href="${app.url}">${btnText}</a>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    async function init() {
+      const email = ProgressTracker.ensureEmail();
+      emailSpan.textContent = email || 'Not signed in';
+      renderApps({});
+      if (email) {
+        const progressMap = await ProgressTracker.load();
+        renderApps(progressMap);
+      }
+    }
+
+    document.getElementById('switchBtn').addEventListener('click', () => {
+      ProgressTracker.clearEmail();
+      init();
+    });
+
+    init();
+  </script>
+</body>
+</html>

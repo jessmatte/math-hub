@@ -1,34 +1,45 @@
-window.ProgressTracker = (function () {
+const ProgressTracker = (() => {
   const SCRIPT_URL = 'https://script.google.com/a/macros/educ.goteborg.se/s/AKfycbxLPKEP2G-6gdXhRB34oHdt402QJAdkE-v6zAaVXWamuqLZmjxHdU9bNpdpSr7bIUNgpQ/exec';
-  const EMAIL_KEY = 'math_hub_student_email';
+  const STORAGE_KEY = 'mathHubStudentEmail';
 
   function getEmail() {
-    return (localStorage.getItem(EMAIL_KEY) || '').trim().toLowerCase();
+    try {
+      return (localStorage.getItem(STORAGE_KEY) || '').trim().toLowerCase();
+    } catch {
+      return '';
+    }
   }
 
   function setEmail(email) {
     const clean = String(email || '').trim().toLowerCase();
-    if (clean) localStorage.setItem(EMAIL_KEY, clean);
+    if (clean) {
+      localStorage.setItem(STORAGE_KEY, clean);
+    }
     return clean;
   }
 
   function clearEmail() {
-    localStorage.removeItem(EMAIL_KEY);
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // ignore storage errors
+    }
   }
 
   function ensureEmail() {
     let email = getEmail();
-    if (email) return email;
-    const input = window.prompt('Enter your school Google email to save your progress:');
-    if (input && input.includes('@')) {
-      return setEmail(input);
+    if (!email) {
+      const input = window.prompt('Enter your school email to track your progress:');
+      if (input) {
+        email = setEmail(input);
+      }
     }
-    return '';
+    return email;
   }
 
-  async function load(appId) {
+  async function load(appId = '') {
     const email = getEmail();
-    if (!email) return appId ? { phase: 0, attempts: 0 } : {};
+    if (!email) return appId ? { phase: 0, attempts: 0, totalPhases: 0 } : {};
 
     const params = new URLSearchParams({ email });
     if (appId) params.set('app', appId);
@@ -36,10 +47,14 @@ window.ProgressTracker = (function () {
     try {
       const res = await fetch(`${SCRIPT_URL}?${params.toString()}`);
       const data = await res.json();
-      return data.ok ? data.progress : (appId ? { phase: 0, attempts: 0 } : {});
+      if (!data.ok) {
+        console.warn('ProgressTracker.load error:', data.error);
+        return appId ? { phase: 0, attempts: 0, totalPhases: 0 } : {};
+      }
+      return data.progress || (appId ? { phase: 0, attempts: 0, totalPhases: 0 } : {});
     } catch (err) {
-      console.warn('ProgressTracker.load failed:', err);
-      return appId ? { phase: 0, attempts: 0 } : {};
+      console.warn('ProgressTracker.load network error:', err);
+      return appId ? { phase: 0, attempts: 0, totalPhases: 0 } : {};
     }
   }
 
@@ -55,15 +70,23 @@ window.ProgressTracker = (function () {
           email,
           app: appId,
           phase: Number(phase) || 0,
+          totalPhases: Number(options.totalPhases) || 0,
           reset: Boolean(options.reset)
         })
       });
       return await res.json();
     } catch (err) {
-      console.warn('ProgressTracker.save failed:', err);
+      console.warn('ProgressTracker.save network error:', err);
       return null;
     }
   }
 
-  return { getEmail, setEmail, clearEmail, ensureEmail, load, save };
+  return {
+    getEmail,
+    setEmail,
+    clearEmail,
+    ensureEmail,
+    load,
+    save
+  };
 })();

@@ -1,5 +1,5 @@
 window.ProgressTracker = (function () {
-  const SCRIPT_URL = 'https://script.google.com/a/macros/educ.goteborg.se/s/AKfycbzUd1pQceqveDLy052QDjVHcd8XTWLoOCYDmw0JkcaJeRLFfZz1nrHr6Kme1RurlO0Q9g/exec';
+  const SCRIPT_URL = 'https://script.google.com/a/macros/educ.goteborg.se/s/AKfycbxLPKEP2G-6gdXhRB34oHdt402QJAdkE-v6zAaVXWamuqLZmjxHdU9bNpdpSr7bIUNgpQ/exec';
   const EMAIL_KEY = 'math_hub_student_email';
 
   function getEmail() {

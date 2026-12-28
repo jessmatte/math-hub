@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lärarpanel · Math Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <div class="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Lärarpanel · Math Hub</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Liveöversikt över elevernas framsteg från Google Sheets</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="lastUpdated" class="text-xs text-slate-400"></span>
+        <button id="refreshBtn" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+          Uppdatera
+        </button>
+      </div>
+    </header>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Elever</div>
+        <div id="statStudents" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">–</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Appar</div>
+        <div id="statApps" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">–</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Klara faser (totalt)</div>
+        <div id="statCompleted" class="text-2xl font-extrabold text-indigo-600 mt-1 tabular-nums">–</div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-400">Rader</div>
+        <div id="statRows" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">–</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center gap-3">
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="Sök på elevens mejl..."
+        class="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <select
+        id="appFilter"
+        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <option value="ALL">Alla appar</option>
+      </select>
+      <select
+        id="sortSelect"
+        class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      >
+        <option value="email">Sortera: Mejl (A–Ö)</option>
+        <option value="progress">Sortera: Högst framsteg</option>
+        <option value="recent">Sortera: Senast uppdaterad</option>
+      </select>
+    </div>
+
+    <!-- Status / Error -->
+    <div id="statusBox" class="hidden rounded-2xl p-4 border text-sm font-medium"></div>
+
+    <!-- Table -->
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <th class="px-4 py-3">Elev (mejl)</th>
+              <th class="px-4 py-3">App</th>
+              <th class="px-4 py-3">Framsteg</th>
+              <th class="px-4 py-3">Försök</th>
+              <th class="px-4 py-3">Andel</th>
+              <th class="px-4 py-3">Senast sparad</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-100 text-sm">
+            <tr>
+              <td colspan="6" class="px-4 py-8 text-center text-slate-400">Laddar data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxLPKEP2G-6gdXhRB34oHdt402QJAdkE-v6zAaVXWamuqLZmjxHdU9bNpdpSr7bIUNgpQ/exec';
+
+    let allRows = [];
+
+    const tableBody = document.getElementById('tableBody');
+    const searchInput = document.getElementById('searchInput');
+    const appFilter = document.getElementById('appFilter');
+    const sortSelect = document.getElementById('sortSelect');
+    const statusBox = document.getElementById('statusBox');
+    const refreshBtn = document.getElementById('refreshBtn');
+    const lastUpdated = document.getElementById('lastUpdated');
+
+    function showStatus(msg, isError) {
+      statusBox.textContent = msg;
+      statusBox.className = isError
+        ? 'rounded-2xl p-4 border border-rose-200 bg-rose-50 text-rose-800 text-sm font-medium'
+        : 'rounded-2xl p-4 border border-indigo-200 bg-indigo-50 text-indigo-800 text-sm font-medium';
+    }
+
+    function hideStatus() {
+      statusBox.className = 'hidden';
+    }
+
+    function normalizeRow(raw) {
+      return {
+        email: String(raw.email || '').trim().toLowerCase(),
+        appId: String(raw.app || 'okand').trim(),
+        completed: Number(raw.phase) || 0,
+        total: Number(raw.totalPhases) || 0,
+        attempts: Number(raw.attempts) || 0,
+        updated: raw.timestamp || ''
+      };
+    }
+
+    function formatDate(val) {
+      if (!val) return '–';
+      const d = new Date(val);
+      if (Number.isNaN(d.getTime())) return String(val);
+      return d.toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function populateAppFilter(rows) {
+      const current = appFilter.value;
+      const apps = Array.from(new Set(rows.map(r => r.appId))).sort();

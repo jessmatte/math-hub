@@ -14,6 +14,7 @@ const ProgressTracker = (() => {
     const clean = String(email || '').trim().toLowerCase();
     if (clean) {
       localStorage.setItem(STORAGE_KEY, clean);
+      renderEmailBadge();
     }
     return clean;
   }
@@ -21,12 +22,50 @@ const ProgressTracker = (() => {
   function clearEmail() {
     try {
       localStorage.removeItem(STORAGE_KEY);
+      renderEmailBadge();
     } catch {
       // ignore storage errors
     }
   }
 
-  function showStudentModal() {
+  function isValidEmail(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  }
+
+  function renderEmailBadge() {
+    const email = getEmail();
+    let badge = document.getElementById('pt-email-badge');
+
+    if (!email) {
+      if (badge) badge.remove();
+      return;
+    }
+
+    if (!badge) {
+      badge = document.createElement('button');
+      badge.id = 'pt-email-badge';
+      badge.type = 'button';
+      badge.title = 'Klicka för att byta mejladress';
+      badge.style.cssText = [
+        'position:fixed', 'bottom:10px', 'left:10px', 'z-index:99990',
+        'background:rgba(15,23,42,0.75)', 'color:#fff',
+        'border:none', 'border-radius:999px', 'padding:5px 10px',
+        'font-size:11px', 'font-family:system-ui,-apple-system,sans-serif',
+        'cursor:pointer', 'opacity:0.75', 'transition:opacity 0.2s'
+      ].join(';');
+      badge.addEventListener('mouseenter', () => { badge.style.opacity = '1'; });
+      badge.addEventListener('mouseleave', () => { badge.style.opacity = '0.75'; });
+      badge.addEventListener('click', async () => {
+        const updated = await showStudentModal(getEmail());
+        if (updated) setEmail(updated);
+      });
+      document.body.appendChild(badge);
+    }
+
+    badge.textContent = `👤 ${email} · Byt`;
+  }
+
+  function showStudentModal(initialValue = '') {
     return new Promise((resolve) => {
       const existing = document.getElementById('pt-modal-overlay');
       if (existing) existing.remove();
@@ -47,11 +86,12 @@ const ProgressTracker = (() => {
             Skriv eller klistra in din skolmejladress.
           </p>
           <p style="margin:0 0 14px;font-size:12px;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px;line-height:1.45;">
-            <strong>Tips (Chromebook):</strong> Klicka på din profilbild uppe till höger i Google → <em>Hantera ditt Google-konto</em> → <em>Personlig info</em> för att kunna markera och kopiera din mejladress.
+            <strong>Tips (Chromebook):</strong> Klicka på din profilbild uppe till höger i Google → <em>Hantera ditt Google-konto</em> → <em>Personlig info</em> för att kopiera din mejladress. <em>(@ skrivs med Alt Gr + 2)</em>
           </p>
           <input id="pt-email-input" type="text" placeholder="fornamn.efternamn@skola.se" autocomplete="email"
-            style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;border:2px solid #cbd5e1;border-radius:10px;outline:none;margin-bottom:14px;" />
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            style="width:100%;box-sizing:border-box;padding:10px 12px;font-size:15px;border:2px solid #cbd5e1;border-radius:10px;outline:none;margin-bottom:6px;" />
+          <p id="pt-email-error" style="display:none;margin:0 0 10px;font-size:12px;color:#dc2626;font-weight:600;"></p>
+          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
             <button id="pt-cancel-btn" type="button"
               style="padding:9px 14px;font-size:14px;font-weight:600;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:#334155;cursor:pointer;">
               Avbryt
@@ -66,18 +106,36 @@ const ProgressTracker = (() => {
 
       document.body.appendChild(overlay);
       const input = document.getElementById('pt-email-input');
+      const errorEl = document.getElementById('pt-email-error');
       const saveBtn = document.getElementById('pt-save-btn');
       const cancelBtn = document.getElementById('pt-cancel-btn');
 
-      function finish(val) {
+      if (initialValue) input.value = initialValue;
+
+      function trySave() {
+        const val = input.value.trim().toLowerCase();
+        if (!isValidEmail(val)) {
+          errorEl.textContent = 'Kontrollera mejladressen (t.ex. namn@educ.goteborg.se).';
+          errorEl.style.display = 'block';
+          input.style.borderColor = '#dc2626';
+          input.focus();
+          return;
+        }
         overlay.remove();
         resolve(val);
       }
 
-      saveBtn.addEventListener('click', () => finish(input.value.trim()));
-      cancelBtn.addEventListener('click', () => finish(null));
+      input.addEventListener('input', () => {
+        errorEl.style.display = 'none';
+        input.style.borderColor = '#cbd5e1';
+      });
+      saveBtn.addEventListener('click', trySave);
+      cancelBtn.addEventListener('click', () => {
+        overlay.remove();
+        resolve(null);
+      });
       input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') finish(input.value.trim());
+        if (e.key === 'Enter') trySave();
       });
       setTimeout(() => input.focus(), 50);
     });
@@ -136,6 +194,12 @@ const ProgressTracker = (() => {
       console.warn('ProgressTracker.save network error:', err);
       return null;
     }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderEmailBadge);
+  } else {
+    renderEmailBadge();
   }
 
   return {

@@ -69,18 +69,16 @@
   </div>
 
   <script>
-    // Add, edit, or remove your math apps here:
+    // No totalPhases needed here anymore!
     const APPS = [
       {
         id: 'app-1',
         name: 'Linear Equations Explorer',
-        totalPhases: 5,
         url: 'https://YOUR-USERNAME.github.io/linear-equations/'
       },
       {
         id: 'app-2',
         name: 'Quadratic Practice',
-        totalPhases: 4,
         url: 'https://YOUR-USERNAME.github.io/quadratic-practice/'
       }
     ];
@@ -91,16 +89,17 @@
     function renderApps(progressMap) {
       grid.innerHTML = '';
       APPS.forEach(app => {
-        const entry = progressMap[app.id] || { phase: 0, attempts: 0 };
-        const phase = Math.min(entry.phase || 0, app.totalPhases);
-        const pct = Math.round((phase / app.totalPhases) * 100);
+        const entry = progressMap[app.id] || { phase: 0, attempts: 0, totalPhases: 0 };
+        const total = entry.totalPhases || 0;
+        const phase = total > 0 ? Math.min(entry.phase || 0, total) : (entry.phase || 0);
+        const pct = total > 0 ? Math.round((phase / total) * 100) : 0;
 
         let statusClass = 'not-started';
         let statusText = 'Not Started';
         let btnText = 'Start';
         let btnClass = 'action-btn';
 
-        if (phase >= app.totalPhases) {
+        if (total > 0 && phase >= total) {
           statusClass = 'completed';
           statusText = 'Completed';
           btnText = 'Review';
@@ -111,6 +110,10 @@
           btnText = 'Resume';
         }
 
+        const metaText = total > 0
+          ? `Phase ${phase} of ${total} (${pct}%)`
+          : (phase > 0 ? `Phase ${phase}` : 'Not started yet');
+
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
@@ -120,9 +123,9 @@
               <span class="badge ${statusClass}">${statusText}</span>
             </div>
             <div class="bar-bg">
-              <div class="bar-fill ${phase >= app.totalPhases ? 'done' : ''}" style="width: ${pct}%"></div>
+              <div class="bar-fill ${(total > 0 && phase >= total) ? 'done' : ''}" style="width: ${pct}%"></div>
             </div>
-            <div class="meta">Phase ${phase} of ${app.totalPhases} (${pct}%)</div>
+            <div class="meta">${metaText}</div>
           </div>
           <a class="${btnClass}" href="${app.url}">${btnText}</a>
         `;

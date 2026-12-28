@@ -29,7 +29,8 @@ const ProgressTracker = (() => {
   function ensureEmail() {
     let email = getEmail();
     if (!email) {
-      const input = window.prompt('Enter your school email to track your progress:');
+      const input = window.prompt('Skriv eller klistra in din skolmejladress för att spara dina framsteg.\n\n' +
+  'Tips (Chromebook): Klicka på din profilbild uppe till höger i Chrome (eller på klockan nere till höger → din profil) för att se och kopiera din mejladress.');
       if (input) {
         email = setEmail(input);
       }

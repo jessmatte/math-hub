@@ -43,7 +43,6 @@
   </div>
 
   <script>
-    // Replace with the exact same Web App URL from progress-tracker.js
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxLPKEP2G-6gdXhRB34oHdt402QJAdkE-v6zAaVXWamuqLZmjxHdU9bNpdpSr7bIUNgpQ/exec';
 
     // Optional: add friendly names and links for your apps
@@ -141,11 +140,6 @@
 
       noEmailBox.classList.add('hidden');
       emailLabel.textContent = email;
-
-      if (!SCRIPT_URL || SCRIPT_URL.includes('YOUR_SChttps://script.google.com/macros/s/AKfycbxLPKEP2G-6gdXhRB34oHdt402QJAdkE-v6zAaVXWamuqLZmjxHdU9bNpdpSr7bIUNgpQ/execRIPT_URL_HERE')) {
-        showStatus('Klistra in din Google Apps Script URL i SCRIPT_URL i student.html först.', true);
-        return;
-      }
 
       hideStatus();
       refreshBtn.disabled = true;
